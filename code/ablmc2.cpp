@@ -6458,7 +6458,11 @@ long ablFileOpenCB (void** file, const char* fName) {
 		Fatal(0, " unable to create ABL file");
 
 	//Filenames MUST be all lowercase or Hash won't find 'em!
+#ifdef _MSC_VER
+    char* tmpstr = _strdup(fName);
+#else
     char* tmpstr = strdup(fName);
+#endif
 	CharLower(tmpstr);
 	if (((FilePtr)*file)->open(tmpstr) != NO_ERR)
 		STOP((" unable to open ABL File %s",fName));
