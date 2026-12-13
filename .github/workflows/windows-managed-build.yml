@@ -4,6 +4,7 @@ on:
     branches: [development/windows10-security]
     paths:
       - 'code/**'
+      - 'GameOS/**'
       - 'scripts/Package-Windows.ps1'
       - WINDOWS10-TESTING.md
       - CMakeLists.txt
@@ -46,7 +47,7 @@ jobs:
       - name: Upload experimental test package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: mc2-windows-x64-experimental
+          name: mc2-windows-x64-diagnostic
           path: mc2-experimental/
           if-no-files-found: error
           retention-days: 7
