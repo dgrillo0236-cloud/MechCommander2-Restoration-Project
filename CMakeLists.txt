@@ -242,6 +242,15 @@ else()
 endif()
 
 add_executable(mc2 ${SOURCES} ${MAIN_SRC})
+
+# Windows baseline: explicit exploit mitigations for the game executable.
+# Keep this opt-out available for diagnosing legacy compiler incompatibilities.
+option(MC2_WINDOWS_HARDENING "Enable MSVC executable hardening" ON)
+if(MSVC AND MC2_WINDOWS_HARDENING)
+    target_compile_options(mc2 PRIVATE /GS /sdl)
+    set_property(TARGET mc2 APPEND_STRING PROPERTY LINK_FLAGS " /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA")
+endif()
+
 target_link_libraries(
     mc2 
     mclib 
