@@ -13,6 +13,10 @@
 #include "utils/timing.h"
 
 #include <signal.h>
+#ifdef _WIN32
+extern void mc2InstallDiagnostics();
+extern bool mc2ValidateStartupData();
+#endif
 
 extern void gos_CreateRenderer(graphics::RenderContextHandle ctx_h, graphics::RenderWindowHandle win_h, int w, int h);
 extern void gos_DestroyRenderer();
@@ -264,6 +268,11 @@ int main(int argc, char** argv)
         fprintf(logfp, "[LogInit] stdout redirected OK\n");
     }
 
+#ifdef _WIN32
+    mc2InstallDiagnostics();
+    if (!mc2ValidateStartupData()) return 2;
+#endif
+    fprintf(stderr, "[Startup] Data preflight complete\n");
     // gather command line
     size_t cmdline_len = 0;
     for (int i = 0; i < argc; ++i) {
@@ -281,6 +290,7 @@ int main(int argc, char** argv)
     cmdline[cmdline_len] = '\0';
 
     // fills in Environment structure
+    fprintf(stderr, "[Startup] Game environment\n");
     GetGameOSEnvironment(cmdline);
 
     std::cout << "[Main] Environment.screenWidth: " << Environment.screenWidth << ", Environment.screenHeight: " << Environment.screenHeight << std::endl;
@@ -296,6 +306,7 @@ int main(int argc, char** argv)
     int w = Environment.screenWidth;
     int h = Environment.screenHeight;
 
+    fprintf(stderr, "[Startup] Create window\n");
     graphics::RenderWindowHandle win = graphics::create_window("mc2", w, h);
     if (!win)
         return 1;
@@ -308,12 +319,14 @@ int main(int argc, char** argv)
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 
+    fprintf(stderr, "[Startup] Create GL context\n");
     graphics::RenderContextHandle ctx = graphics::init_render_context(win);
     if (!ctx)
         return 1;
 
     graphics::make_current_context(ctx);
 
+    fprintf(stderr, "[Startup] Initialize GLEW\n");
     GLenum err = glewInit();
     if (GLEW_OK != err)
     {
@@ -321,10 +334,13 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    glEnable(GL_DEBUG_OUTPUT);
-    glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
-    glDebugMessageControlARB(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
-    glDebugMessageCallbackARB((GLDEBUGPROC)&OpenGLDebugLog, NULL);
+    if (GLEW_ARB_debug_output && glDebugMessageControlARB && glDebugMessageCallbackARB) {
+        glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS_ARB);
+        glDebugMessageControlARB(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
+        glDebugMessageCallbackARB((GLDEBUGPROC)&OpenGLDebugLog, NULL);
+    } else {
+        fprintf(stderr, "[Startup] Optional GL debug output unavailable\n");
+    }
 
     SPEW(("GRAPHICS", "Status: Using GLEW %s\n", glewGetString(GLEW_VERSION)));
 
@@ -338,6 +354,7 @@ int main(int argc, char** argv)
     SPEW(("GRAPHICS", "GLSL version supported: %s\n", glsl_version));
 
     int glsl_maj = 0, glsl_min = 0;
+    if (!glsl_version) { fprintf(stderr, "[Startup] No GLSL version\n"); return 1; }
     sscanf(glsl_version, "%d.%d", &glsl_maj, &glsl_min);
 
     // Update GLSL version check to require 1.20 (compatible with OpenGL 2.1)
@@ -350,15 +367,19 @@ int main(int argc, char** argv)
     snprintf(version, sizeof(version), "%d%d", glsl_maj, glsl_min);
     SPEW(("GRAPHICS", "Using %s shader version\n", version));
 
+    fprintf(stderr, "[Startup] Create renderer\n");
     gos_CreateRenderer(ctx, win, w, h);
     std::cout << "[Main] Drawable size: " << Environment.drawableWidth << "x" << Environment.drawableHeight << "\n";
+    fprintf(stderr, "[Startup] Create audio\n");
     if (!gos_CreateAudio())
     {
         // not an error
         SPEW(("AUDIO", "Failed to create audio\n"));
     }
 
+    fprintf(stderr, "[Startup] Initialize game engine\n");
     Environment.InitializeGameEngine();
+    fprintf(stderr, "[Startup] Game engine initialized\n");
 
 #if 0
     float aspect = (float)w / (float)h;
