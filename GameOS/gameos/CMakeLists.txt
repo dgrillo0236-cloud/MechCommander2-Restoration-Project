@@ -38,3 +38,8 @@ include_directories(${THIRDPARTY_INCLUDE_DIRS})
 add_library(gameos ${SOURCES})
 add_library(gameos_main ${MAIN_SRC})
 
+
+if(WIN32)
+    target_sources(gameos_main PRIVATE windows_diagnostics.cpp)
+    target_link_libraries(gameos_main PUBLIC dbghelp user32)
+endif()
