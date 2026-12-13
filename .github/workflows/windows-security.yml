@@ -1,0 +1,25 @@
+name: Windows security baseline
+on:
+  push:
+    branches: [development/windows10-security]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dependency-audit:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Verify dependency archive and inventory
+        shell: pwsh
+        run: ./scripts/Verify-Dependencies.ps1
+      - name: Report inventory
+        shell: pwsh
+        run: Get-Content dependency-inventory.json
+      - name: Check Windows build readiness (blocked until dependency approval)
+        shell: pwsh
+        run: ./scripts/Verify-Dependencies.ps1 -Build
