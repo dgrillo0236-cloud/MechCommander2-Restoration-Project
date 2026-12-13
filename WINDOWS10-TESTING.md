@@ -25,3 +25,6 @@ Record pass/fail, OS build, GPU/driver, resolution, source commit, screenshots a
 
 ## Release gates
 Resolve missing runtime dependencies, review dependency vulnerabilities and licenses, verify actual Windows 10 runtime behavior, and review source security warnings before public distribution. No graphics or AI changes until baseline is recorded.
+
+## Startup diagnostics
+Launch from the prepared game directory (system.cfg must be present and nonempty). If startup fails, preserve mc2_stdout.log before relaunching; it is overwritten each run. A Windows unhandled exception after main starts may produce mc2-crash-*.dmp in the working directory. Keep the exact mc2.exe and mc2.pdb from this package together for symbolication. Dumps can contain private process memory; do not post them publicly. No dumps are uploaded automatically. Early loader failures, fail-fast exceptions and unwritable directories may prevent dump creation. The preflight checks only system.cfg, not every game asset.
