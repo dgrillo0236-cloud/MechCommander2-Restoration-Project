@@ -152,6 +152,11 @@ get_filename_component(COM_PATH2 "./GameOS/gameos" ABSOLUTE)
 
 set(COMMON_INCLUDE_DIRS ${COM_PATH1} ${COM_PATH2})
 
+option(MC2_DIAGNOSTIC_SYMBOLS "Generate release debugging symbols" ON)
+if(MSVC AND MC2_DIAGNOSTIC_SYMBOLS)
+    add_compile_options($<$<CONFIG:Release>:/Zi>)
+endif()
+
 add_subdirectory("./mclib/" "./out/mclib")
 add_subdirectory("./mclib/mlr" "./out/mclib/mlr")
 add_subdirectory("./mclib/gosfx" "./out/mclib/gosfx")
@@ -266,6 +271,9 @@ else()
 endif()
 
 add_executable(mc2 ${SOURCES} ${MAIN_SRC})
+if(MSVC AND MC2_DIAGNOSTIC_SYMBOLS)
+    set_property(TARGET mc2 APPEND_STRING PROPERTY LINK_FLAGS_RELEASE " /DEBUG:FULL /OPT:REF /OPT:ICF")
+endif()
 
 # Windows baseline: explicit exploit mitigations for the game executable.
 # Keep this opt-out available for diagnosing legacy compiler incompatibilities.
