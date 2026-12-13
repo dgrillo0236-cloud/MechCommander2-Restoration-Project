@@ -14,6 +14,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 #   SET(CMAKE_BUILD_TYPE RelWithDebInfo)
 #ENDIF(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
 
+option(MC2_MANAGED_DEPS "Use vcpkg dependencies instead of bundled binaries" OFF)
+if(MC2_MANAGED_DEPS)
+    if(NOT VCPKG_TOOLCHAIN OR NOT VCPKG_TARGET_TRIPLET STREQUAL "x64-windows")
+        message(FATAL_ERROR "Managed build requires vcpkg x64-windows toolchain")
+    endif()
+    set(THIRDPARTY_INCLUDE_DIRS "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include")
+    include_directories("${THIRDPARTY_INCLUDE_DIRS}" "${THIRDPARTY_INCLUDE_DIRS}/SDL2")
+    find_package(FFMPEG REQUIRED)
+    include_directories(${FFMPEG_INCLUDE_DIRS})
+    link_directories(${FFMPEG_LIBRARY_DIRS})
+    set(FFMPEG_LIBS ${FFMPEG_LIBRARIES})
+else()
 # Define third-party paths
 set(THIRDPARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty")
 set(THIRDPARTY_INCLUDE_DIRS "${THIRDPARTY_DIR}/include")
@@ -54,6 +66,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sdl2")
 
 # Set SDL2_DIR to the directory containing SDL2Config.cmake
 set(SDL2_DIR "${THIRDPARTY_DIR}/cmake")
+endif()
 
 if(NOT MSVC)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++0x -ggdb")
@@ -71,13 +84,21 @@ add_definitions(-DUSE_ASSEMBLER_CODE=0)
 add_definitions(-DLINUX_BUILD)
 
 # Find packages
-find_package(SDL2 REQUIRED CONFIG COMPONENTS SDL2)
-find_package(SDL2 REQUIRED CONFIG COMPONENTS SDL2main)
+if(MC2_MANAGED_DEPS)
+    find_package(SDL2 CONFIG REQUIRED)
+    set(SDL2_LIBRARIES SDL2::SDL2main SDL2::SDL2)
+else()
+    find_package(SDL2 REQUIRED CONFIG COMPONENTS SDL2)
+    find_package(SDL2 REQUIRED CONFIG COMPONENTS SDL2main)
+endif()
 find_package(SDL2_mixer REQUIRED)
 find_package(SDL2_ttf REQUIRED)
 
 # GLEW
 find_package(GLEW)
+if(MC2_MANAGED_DEPS AND NOT GLEW_FOUND)
+    message(FATAL_ERROR "Managed GLEW missing")
+endif()
 if(NOT GLEW_FOUND)
     message(STATUS "GLEW not found by find_package, setting manually")
     set(GLEW_FOUND TRUE)
@@ -98,6 +119,9 @@ find_package(OpenGL REQUIRED)
 
 # Zlib
 find_package(ZLIB)
+if(MC2_MANAGED_DEPS AND NOT ZLIB_FOUND)
+    message(FATAL_ERROR "Managed zlib missing")
+endif()
 if(NOT ZLIB_FOUND)
     message(STATUS "Zlib not found by find_package, setting manually")
     set(ZLIB_FOUND TRUE)
@@ -268,11 +292,6 @@ target_link_libraries(
     ${ADDITIONAL_LIBS} 
     OpenGL::GL 
     ${FFMPEG_LIBS}
-    avcodec
-    avformat
-    avutil
-    swscale
-    swresample
 )
 
 # Clean standalone MP4 player — NO game engine dependencies
@@ -297,6 +316,7 @@ add_subdirectory("./text_tool" "./out/text_tool")
 add_subdirectory("./Viewer" "./out/Viewer")
 
 # Copy runtime DLLs
+if(NOT MC2_MANAGED_DEPS)
 add_custom_command(TARGET mc2 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
     "${THIRDPARTY_LIB_DIR}/glew32.dll"
@@ -306,6 +326,8 @@ add_custom_command(TARGET mc2 POST_BUILD
     "${THIRDPARTY_LIB_DIR}/zlib1.dll"
     $<TARGET_FILE_DIR:mc2>)
 
+endif()
+if(NOT MC2_MANAGED_DEPS)
 # Copy mc2.exe to full_game directory after build so the user can launch
 # the freshly built binary directly from full_game/ without a manual copy.
 add_custom_command(TARGET mc2 POST_BUILD
@@ -314,3 +336,5 @@ add_custom_command(TARGET mc2 POST_BUILD
     "${CMAKE_SOURCE_DIR}/full_game/mc2.exe"
     COMMENT "Copying mc2.exe to full_game/"
 )
+
+endif()
