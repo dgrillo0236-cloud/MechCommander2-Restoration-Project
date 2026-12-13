@@ -6,6 +6,9 @@ if (!(Test-Path $exe -PathType Leaf)) { throw "Missing compiled mc2.exe" }
 if (Test-Path $OutputDir) { throw "Output directory must be new" }
 New-Item -ItemType Directory -Path $OutputDir | Out-Null
 Copy-Item $exe $OutputDir
+$pdb = Join-Path $release "mc2.pdb"
+if (!(Test-Path $pdb -PathType Leaf)) { throw "Missing matching debug symbols" }
+Copy-Item $pdb $OutputDir
 Get-ChildItem $release -Filter *.dll -File | Copy-Item -Destination $OutputDir
 $pkg = (Resolve-Path $OutputDir).Path
 # Inspect PE headers directly, without executing the game.
