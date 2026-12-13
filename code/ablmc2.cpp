@@ -4,6 +4,8 @@
 
 //----------------------------------------------------------------------------------
 // Include Files
+#include <cstdlib>
+#include <cstring>
 #ifndef ABL_H
 #include"abl.h"
 #endif
@@ -6458,11 +6460,14 @@ long ablFileOpenCB (void** file, const char* fName) {
 		Fatal(0, " unable to create ABL file");
 
 	//Filenames MUST be all lowercase or Hash won't find 'em!
-#ifdef _MSC_VER
-    char* tmpstr = _strdup(fName);
-#else
-    char* tmpstr = strdup(fName);
-#endif
+    // Use standard allocation and copying, avoiding legacy strdup aliases.
+    const size_t nameSize = strlen(fName) + 1;
+    char* tmpstr = static_cast<char*>(malloc(nameSize));
+    if (!tmpstr) {
+        Fatal(0, " unable to allocate ABL filename");
+        return -1;
+    }
+    memcpy(tmpstr, fName, nameSize);
 	CharLower(tmpstr);
 	if (((FilePtr)*file)->open(tmpstr) != NO_ERR)
 		STOP((" unable to open ABL File %s",fName));
