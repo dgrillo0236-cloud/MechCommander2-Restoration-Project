@@ -3,6 +3,7 @@ on:
   push:
     branches: [development/windows10-security]
     paths:
+      - 'code/**'
       - CMakeLists.txt
       - vcpkg.json
       - .github/workflows/windows-managed-build.yml
