@@ -10,7 +10,7 @@ $pdb = Join-Path $release "mc2.pdb"
 if (!(Test-Path $pdb -PathType Leaf)) { throw "Missing matching debug symbols" }
 Copy-Item $pdb $OutputDir
 Get-ChildItem $release -Filter *.dll -File | Copy-Item -Destination $OutputDir
-$resource = Join-Path $BuildDir "res/Release/mc2res_64.dll"
+$resource = Join-Path $BuildDir "out/res/Release/mc2res_64.dll"
 if (!(Test-Path $resource -PathType Leaf)) { throw "Missing required mc2res_64.dll" }
 $r = [IO.File]::ReadAllBytes((Resolve-Path $resource).Path)
 $rp = [BitConverter]::ToInt32($r,60)
