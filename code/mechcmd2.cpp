@@ -1125,38 +1125,38 @@ void __stdcall InitializeGameEngine()
 				gosASSERT(result == NO_ERR);
 			}
 	
-	#ifdef _DEBUG
-			long fastFileResult = 
-	#endif
-				systemFile->seekBlock("FastFiles");
-			gosASSERT(fastFileResult == NO_ERR);
+			const long fastFileResult = systemFile->seekBlock("FastFiles");
+			fprintf(stderr, "[FastFile] config block result=%ld\n", fastFileResult);
+			if (fastFileResult == NO_ERR)
 			{
-				long result = systemFile->readIdLong("NumFastFiles",maxFastFiles);
-				if (result != NO_ERR)
-					maxFastFiles = 0;
-	
+				long result = systemFile->readIdLong("NumFastFiles", maxFastFiles);
+				fprintf(stderr, "[FastFile] configured count=%ld result=%ld\n", maxFastFiles, result);
+				if (result != NO_ERR || maxFastFiles < 0 || maxFastFiles > 1024)
+				{
+					fprintf(stderr, "[FastFile] Invalid archive count; stopping startup\n");
+					ExitGameOS();
+					return;
+				}
 				if (maxFastFiles)
 				{
-					fastFiles = (FastFile **)malloc(maxFastFiles*sizeof(FastFile *));
-					memset(fastFiles,0,maxFastFiles*sizeof(FastFile *));
-	
-					int fileNum = 0;
-					char fastFileId[10];
-					char fileName[100];
-					sprintf(fastFileId,"File%d",fileNum);
-		
-					while (systemFile->readIdString(fastFileId,fileName,99) == NO_ERR)
+					fastFiles = (FastFile **)calloc(maxFastFiles, sizeof(FastFile *));
+					if (!fastFiles) { ExitGameOS(); return; }
+					for (int fileNum = 0; fileNum < maxFastFiles; ++fileNum)
 					{
-						bool result = FastFileInit(fileName);
-						if (!result)
-							STOP(("Unable to startup fastfiles.  Probably an old one in the directory!!"));
-	
-						fileNum++;
-						sprintf(fastFileId,"File%d",fileNum);
+						char fastFileId[32];
+						char fileName[100] = {};
+						sprintf(fastFileId, "File%d", fileNum);
+						if (systemFile->readIdString(fastFileId, fileName, 99) != NO_ERR || !FastFileInit(fileName))
+						{
+							fprintf(stderr, "[FastFile] Required archive failed: %s (%s)\n", fastFileId, fileName);
+							ExitGameOS();
+							return;
+						}
 					}
 				}
 			}
-			
+			fprintf(stderr, "[FastFile] active archives=%ld\n", numFastFiles);
+
 			long result = systemFile->seekBlock("UseMusic");
 			if (result == NO_ERR)
 				useMusic = TRUE;
