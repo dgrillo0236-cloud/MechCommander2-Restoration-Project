@@ -4,6 +4,7 @@ on:
     branches: [development/windows10-security]
     paths:
       - 'code/**'
+      - 'mclib/**'
       - 'GameOS/**'
       - 'res/**'
       - 'scripts/Package-Windows.ps1'
