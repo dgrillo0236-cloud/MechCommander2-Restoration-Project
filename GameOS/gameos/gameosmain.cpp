@@ -263,9 +263,11 @@ int main(int argc, char** argv)
     if (FILE* logfp = freopen("mc2_stdout.log", "w", stdout))
     {
         setvbuf(logfp, NULL, _IONBF, 0);
-        freopen("mc2_stdout.log", "a", stderr);
+        // Share the stdout stream to avoid independent file offsets overwriting diagnostics.
+        // Keep stderr separate so both streams remain readable on Windows.
+        freopen("mc2_stderr.log", "w", stderr);
         setvbuf(stderr, NULL, _IONBF, 0);
-        fprintf(logfp, "[LogInit] stdout redirected OK\n");
+        fprintf(logfp, "[LogInit] MC2 diagnostic build 9; stdout redirected OK\n");
     }
 
 #ifdef _WIN32
