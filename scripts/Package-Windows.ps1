@@ -10,6 +10,12 @@ $pdb = Join-Path $release "mc2.pdb"
 if (!(Test-Path $pdb -PathType Leaf)) { throw "Missing matching debug symbols" }
 Copy-Item $pdb $OutputDir
 Get-ChildItem $release -Filter *.dll -File | Copy-Item -Destination $OutputDir
+$resource = Join-Path $BuildDir "res/Release/mc2res_64.dll"
+if (!(Test-Path $resource -PathType Leaf)) { throw "Missing required mc2res_64.dll" }
+$r = [IO.File]::ReadAllBytes((Resolve-Path $resource).Path)
+$rp = [BitConverter]::ToInt32($r,60)
+if ([BitConverter]::ToUInt32($r,$rp) -ne 0x4550 -or [BitConverter]::ToUInt16($r,$rp+4) -ne 0x8664 -or [BitConverter]::ToUInt16($r,$rp+24) -ne 0x20b) { throw "Invalid x64 resource DLL" }
+Copy-Item $resource $OutputDir
 $pkg = (Resolve-Path $OutputDir).Path
 # Inspect PE headers directly, without executing the game.
 $b = [IO.File]::ReadAllBytes((Join-Path $pkg "mc2.exe"))
