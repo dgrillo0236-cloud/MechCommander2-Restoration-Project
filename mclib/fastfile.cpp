@@ -10,6 +10,8 @@
 #include"fastfile.h"
 #include<ctype.h>
 #include"platform_str.h"
+#include <string>
+#include <cstdio>
 
 long ffLastError = 0;
 
@@ -27,12 +29,16 @@ bool FastFileInit (const char *fname)
 	//-- Open this fast file, add it to the list O pointers and return TRUE if OK!
 	fastFiles[numFastFiles] = new FastFile;
 	long result = fastFiles[numFastFiles]->open(fname);
-	if (result == FASTFILE_VERSION)
+	if (result != NO_ERR)
 	{
 		ffLastError = result;
+		fprintf(stderr, "[FastFile] Failed opening %s: %ld\n", fname, result);
+		delete fastFiles[numFastFiles];
+		fastFiles[numFastFiles] = NULL;
 		return FALSE;
 	}
 
+	fprintf(stderr, "[FastFile] Opened %s: %ld entries\n", fname, fastFiles[numFastFiles]->getNumFiles());
 	numFastFiles++;
 
 	return TRUE;
@@ -83,32 +89,24 @@ FastFile *FastFileFind (const char *fname, long &fastFileHandle)
 			currentFastFile++;
 		}
 
-// sebi: our .fst files now all have forward slashes
-#if 0
-        // sebi NB!
-        // if we are here file was not found, try with backslashes
-        char* fname2 = _strdup(fname);
-        int len = (int)strlen(fname2);
-        for(int i=0;i<len;++i) {
-            if(fname2[i]=='/')
-                fname2[i] = '\\';
+// Retail archives retain Windows separators; converted archives use forward slashes.
+        std::string alternate(fname);
+        for (char& c : alternate)
+            if (c == '/') c = '\\';
+            else if (c == '\\') c = '/';
+        if (alternate != fname)
+        {
+            thisHash = elfHash(alternate.c_str());
+            for (currentFastFile = 0; currentFastFile < numFastFiles; ++currentFastFile)
+            {
+                tempHandle = fastFiles[currentFastFile]->openFast(thisHash, alternate.c_str());
+                if (tempHandle != -1)
+                {
+                    fastFileHandle = tempHandle;
+                    return fastFiles[currentFastFile];
+                }
+            }
         }
-
-		thisHash = elfHash(fname2);
-		currentFastFile = 0;
-		tempHandle = -1;
-		while (currentFastFile < numFastFiles)
-		{
-			tempHandle = fastFiles[currentFastFile]->openFast(thisHash,fname2);
-			if (tempHandle != -1)
-			{
-				fastFileHandle = tempHandle;
-				return fastFiles[currentFastFile];
-			}
-
-			currentFastFile++;
-		}
-#endif
 
 	}
 
