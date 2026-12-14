@@ -5,6 +5,7 @@ on:
     paths:
       - 'code/**'
       - 'GameOS/**'
+      - 'res/**'
       - 'scripts/Package-Windows.ps1'
       - WINDOWS10-TESTING.md
       - CMakeLists.txt
@@ -40,7 +41,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile game (no execution)
         shell: pwsh
-        run: cmake --build build64 --config Release --target mc2 --parallel 2
+        run: cmake --build build64 --config Release --target mc2 mc2res_64 --parallel 2
       - name: Stage and verify experimental package
         shell: pwsh
         run: ./scripts/Package-Windows.ps1
